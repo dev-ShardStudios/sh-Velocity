@@ -148,13 +148,13 @@ public final class SeasonConfig {
     if (faviconName != null && !faviconName.isBlank()) {
       final Path path = base.resolve(faviconName);
       if (!Files.isRegularFile(path)) {
-        errors.add("season.christmas.favicon " + faviconName + " is not a file");
+        logger.warn("season.christmas.favicon {} is not a file: the usual favicon stays", faviconName);
       } else {
         try {
           favicon = Favicon.create(path);
         } catch (Exception e) {
-          errors.add("season.christmas.favicon " + faviconName + " is not a 64x64 png: "
-              + e.getMessage());
+          logger.warn("season.christmas.favicon {} is not a 64x64 png ({}): the usual favicon stays",
+              faviconName, e.getMessage());
         }
       }
     }

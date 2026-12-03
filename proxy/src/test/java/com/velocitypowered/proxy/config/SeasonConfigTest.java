@@ -79,7 +79,11 @@ class SeasonConfigTest {
     assertFalse(read("season = \"christmas\"").isEnabled());
     assertFalse(read("[season]\nzone = \"Mars/Base\"\n[season.christmas]\nmotd = \"x\"\n").isEnabled());
     assertFalse(read("[season]\nredis = \"host:port\"\n[season.christmas]\nmotd = \"x\"\n").isEnabled());
-    assertFalse(read("[season.christmas]\nfavicon = \"missing-icon.png\"\n").isEnabled());
+  }
+
+  @Test
+  void aMissingFaviconKeepsTheRest() {
+    assertTrue(read("[season.christmas]\nmotd = \"x\"\nfavicon = \"missing-icon.png\"\n").isEnabled());
   }
 
   @Test
