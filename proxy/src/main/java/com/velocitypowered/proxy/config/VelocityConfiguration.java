@@ -102,6 +102,7 @@ public class VelocityConfiguration implements ProxyConfig {
   private PacketLimiterConfig packetLimiterConfig = PacketLimiterConfig.DEFAULT;
   private LegacyClientsConfig legacyClients = LegacyClientsConfig.disabled();
   private ShardClientConfig shardClient = ShardClientConfig.disabled();
+  private SeasonConfig season = SeasonConfig.disabled();
 
   private VelocityConfiguration(Servers servers, ForcedHosts forcedHosts, Advanced advanced,
       Query query, Metrics metrics) {
@@ -119,7 +120,7 @@ public class VelocityConfiguration implements ProxyConfig {
       boolean samplePlayersInPing, boolean enablePlayerAddressLogging, Servers servers,
       ForcedHosts forcedHosts, Advanced advanced, Query query, Metrics metrics,
       boolean forceKeyAuthentication, PacketLimiterConfig packetLimiterConfig,
-      LegacyClientsConfig legacyClients, ShardClientConfig shardClient) {
+      LegacyClientsConfig legacyClients, ShardClientConfig shardClient, SeasonConfig season) {
     this.bind = bind;
     this.motd = motd;
     this.showMaxPlayers = showMaxPlayers;
@@ -141,6 +142,7 @@ public class VelocityConfiguration implements ProxyConfig {
     this.packetLimiterConfig = packetLimiterConfig;
     this.legacyClients = legacyClients;
     this.shardClient = shardClient;
+    this.season = season;
   }
 
   /**
@@ -291,6 +293,10 @@ public class VelocityConfiguration implements ProxyConfig {
 
   @Override
   public Component getMotd() {
+    final SeasonConfig.Look look = season.current();
+    if (look != null && look.motd() != null) {
+      return look.motd();
+    }
     if (motdAsComponent == null) {
       motdAsComponent = MiniMessage.miniMessage().deserialize(motd);
     }
@@ -336,7 +342,12 @@ public class VelocityConfiguration implements ProxyConfig {
   }
 
   public ShardClientConfig getShardClient() {
-    return shardClient;
+    final SeasonConfig.Look look = season.current();
+    return look != null && look.shardClient().isEnabled() ? look.shardClient() : shardClient;
+  }
+
+  public SeasonConfig getSeason() {
+    return season;
   }
 
   @Override
@@ -371,6 +382,10 @@ public class VelocityConfiguration implements ProxyConfig {
 
   @Override
   public Optional<Favicon> getFavicon() {
+    final SeasonConfig.Look look = season.current();
+    if (look != null && look.favicon() != null) {
+      return Optional.of(look.favicon());
+    }
     return Optional.ofNullable(favicon);
   }
 
@@ -611,6 +626,7 @@ public class VelocityConfiguration implements ProxyConfig {
       final LegacyClientsConfig legacyClients = LegacyClientsConfig.read(
           config.get("legacy-clients"), servers.getServers().keySet(), forwardingSecret);
       final ShardClientConfig shardClient = ShardClientConfig.read(config.get("shard-client"));
+      final SeasonConfig season = SeasonConfig.read(config.get("season"), path.toAbsolutePath().getParent());
 
       return new VelocityConfiguration(
               bind,
@@ -633,7 +649,8 @@ public class VelocityConfiguration implements ProxyConfig {
               forceKeyAuthentication,
               packetLimiterConfig,
               legacyClients,
-              shardClient
+              shardClient,
+              season
       );
     }
   }
