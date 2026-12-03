@@ -58,7 +58,7 @@ public final class SeasonConfig {
   private final Map<String, Look> looks;
   private final AtomicBoolean asking = new AtomicBoolean();
   private volatile @Nullable String stored;
-  private volatile long checkedAt = Long.MIN_VALUE;
+  private volatile long checkedAt;
   private volatile boolean warned;
 
   private SeasonConfig(@Nullable String host, int port, String password, String key, ZoneId zone,

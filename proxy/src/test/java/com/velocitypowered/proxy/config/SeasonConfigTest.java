@@ -17,6 +17,7 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.jupiter.api.Test;
 
@@ -84,6 +85,40 @@ class SeasonConfigTest {
   @Test
   void aMissingFaviconKeepsTheRest() {
     assertTrue(read("[season.christmas]\nmotd = \"x\"\nfavicon = \"missing-icon.png\"\n").isEnabled());
+  }
+
+  @Test
+  void followsTheKeyOnRedis() throws Exception {
+    final String byDate = SeasonConfig.byDate(LocalDate.now(ZoneId.of("Europe/Rome")));
+    final String stored = SeasonConfig.CHRISTMAS.equals(byDate) ? SeasonConfig.NORMAL : SeasonConfig.CHRISTMAS;
+    final String reply = "$" + stored.length() + "\r\n" + stored + "\r\n";
+    try (ServerSocket server = new ServerSocket(0)) {
+      final Thread fake = new Thread(() -> {
+        while (!server.isClosed()) {
+          try (Socket client = server.accept()) {
+            client.getInputStream().read(new byte[256]);
+            client.getOutputStream().write(reply.getBytes(StandardCharsets.UTF_8));
+            client.getOutputStream().flush();
+          } catch (IOException e) {
+            return;
+          }
+        }
+      });
+      fake.setDaemon(true);
+      fake.start();
+      final SeasonConfig config = read("""
+          [season]
+          redis = "127.0.0.1:%d"
+          [season.christmas]
+          motd = "x"
+          """.formatted(server.getLocalPort()));
+      config.season();
+      final long end = System.currentTimeMillis() + 3000;
+      while (!stored.equals(config.season()) && System.currentTimeMillis() < end) {
+        Thread.sleep(20);
+      }
+      assertEquals(stored, config.season());
+    }
   }
 
   @Test
