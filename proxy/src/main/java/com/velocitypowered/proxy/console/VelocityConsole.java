@@ -25,6 +25,7 @@ import com.velocitypowered.api.permission.Tristate;
 import com.velocitypowered.api.proxy.ConsoleCommandSource;
 import com.velocitypowered.proxy.VelocityServer;
 import com.velocitypowered.proxy.util.ClosestLocaleMatcher;
+import com.velocitypowered.proxy.util.CommandLogMasker;
 import io.papermc.pearl.console.ConsoleKeys;
 import io.papermc.pearl.console.PearlConsole;
 import io.papermc.pearl.console.log4j.PearlConsoleAppender;
@@ -174,7 +175,7 @@ public final class VelocityConsole implements ConsoleCommandSource {
         return;
       }
       if (server.getConfiguration().isLogCommandExecutions()) {
-        logger.info("CONSOLE -> executed command /{}", command);
+        logger.info("CONSOLE -> executed command /{}", CommandLogMasker.mask(command));
       }
     } catch (Exception e) {
       logger.error("An error occurred while running this command.", e);

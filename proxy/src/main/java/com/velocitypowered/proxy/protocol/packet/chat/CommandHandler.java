@@ -21,6 +21,7 @@ import com.velocitypowered.api.event.command.CommandExecuteEvent;
 import com.velocitypowered.proxy.VelocityServer;
 import com.velocitypowered.proxy.connection.client.ConnectedPlayer;
 import com.velocitypowered.proxy.protocol.MinecraftPacket;
+import com.velocitypowered.proxy.util.CommandLogMasker;
 import java.time.Instant;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiFunction;
@@ -65,7 +66,7 @@ public interface CommandHandler<T extends MinecraftPacket> {
             .thenComposeAsync(event -> futurePacketCreator.apply(event, newLastSeenMessages))
             .thenApply(pkt -> {
               if (server.getConfiguration().isLogCommandExecutions()) {
-                logger.info("{} -> executed command /{}", player, message);
+                logger.info("{} -> executed command /{}", player, CommandLogMasker.mask(message));
               }
               return pkt;
             }).exceptionally(e -> {
