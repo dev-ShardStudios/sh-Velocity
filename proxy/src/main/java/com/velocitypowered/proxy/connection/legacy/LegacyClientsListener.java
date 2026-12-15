@@ -137,6 +137,15 @@ public final class LegacyClientsListener {
       return;
     }
 
+    if (event.getResult() instanceof RedirectPlayer redirect) {
+      final String chosen = redirect.getServer().getServerInfo().getName();
+      if (settings.isLegacyServer(chosen) && !chosen.equalsIgnoreCase(from)) {
+        logger.info("legacy-clients: {} left {}, redirected to {} by a plugin", describe(player),
+            from, chosen);
+        return;
+      }
+    }
+
     triedLobbies.computeIfAbsent(player.getUniqueId(), id -> ConcurrentHashMap.newKeySet())
         .add(from.toLowerCase(Locale.ROOT));
     final Optional<RegisteredServer> lobby = leastPopulatedLobby(settings, player);

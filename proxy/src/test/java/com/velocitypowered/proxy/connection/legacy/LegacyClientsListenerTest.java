@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.electronwill.nightconfig.toml.TomlParser;
+import com.velocitypowered.api.event.PostOrder;
 import com.velocitypowered.api.event.ResultedEvent.ComponentResult;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.DisconnectEvent;
@@ -102,10 +103,11 @@ class LegacyClientsListenerTest {
         [legacy-clients.servers]
         eu-lobby-189-01 = "bungeeguard"
         eu-lobby-189-02 = "bungeeguard"
+        eu-park-189 = "legacy"
         """.formatted(premiumOnly,
         dir.resolve("forwarding-legacy.secret").toString().replace('\\', '/'));
     settings = LegacyClientsConfig.read(new TomlParser().parse(toml).get("legacy-clients"),
-        List.of("eu-lobby-01", "eu-lobby-189-01", "eu-lobby-189-02", "lifesteal"),
+        List.of("eu-lobby-01", "eu-lobby-189-01", "eu-lobby-189-02", "eu-park-189", "lifesteal"),
         "modern-secret".getBytes(StandardCharsets.UTF_8));
     assertTrue(settings.isEnabled());
     messages = settings.getMessages();
@@ -308,6 +310,25 @@ class LegacyClientsListenerTest {
   }
 
   @Test
+  void aPluginsRedirectToALegacyServerIsKept() throws Exception {
+    servers.remove("eu-lobby-189-02");
+    final RegisteredServer park = server("eu-park-189", 0);
+    eventManager.register(FakePluginManager.PLUGIN_B, new ParkLikeListener(park));
+    final Player steve = legacy(true);
+    connectedTo(steve, lobby18901);
+    final KickedFromServerEvent event = kick(steve, lobby18901, REASON, false);
+    assertEquals(park, assertInstanceOf(RedirectPlayer.class, event.getResult()).getServer());
+  }
+
+  @Test
+  void aPluginsRedirectToAModernServerIsReplaced() throws Exception {
+    final Player steve = legacy(true);
+    connectedTo(steve, lobby18902);
+    final KickedFromServerEvent event = kick(steve, lobby18902, REASON, false);
+    assertEquals(lobby18901, assertInstanceOf(RedirectPlayer.class, event.getResult()).getServer());
+  }
+
+  @Test
   void legacyClientsWithoutAnotherLobbyOrReasonGetTheNoLobbyMessage() throws Exception {
     servers.remove("eu-lobby-189-02");
     final DisconnectPlayer disconnect = assertInstanceOf(DisconnectPlayer.class,
@@ -405,6 +426,20 @@ class LegacyClientsListenerTest {
     @Subscribe
     public void onKickedFromServer(KickedFromServerEvent event) {
       event.setResult(RedirectPlayer.create(lobby));
+    }
+  }
+
+  public static final class ParkLikeListener {
+
+    private final RegisteredServer park;
+
+    ParkLikeListener(RegisteredServer park) {
+      this.park = park;
+    }
+
+    @Subscribe(order = PostOrder.LATE)
+    public void onKickedFromServer(KickedFromServerEvent event) {
+      event.setResult(RedirectPlayer.create(park));
     }
   }
 }
